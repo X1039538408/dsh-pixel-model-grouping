@@ -1,0 +1,44 @@
+name: Publish plugin
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish.yml']
+permissions:
+  contents: write
+concurrency:
+  group: publish-plugin
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Build and test
+        run: |
+          npm run build
+          node --check selector/client.js
+          npm test
+      - name: Package and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing release $tag. Bump the version to publish again."
+            exit 1
+          fi
+          mkdir dist
+          npm pack --ignore-scripts --pack-destination dist
+          asset="dsh-pixel-model-grouping-$version.tgz"
+          (cd dist && sha256sum "$asset" > "$asset.sha256")
+          gh release create "$tag" "dist/$asset" "dist/$asset.sha256" --target "$GITHUB_SHA" --title "$tag" --notes 'Display-only Pixel grouping for DeepSeek Harness. See the README for installation and compatibility.'
