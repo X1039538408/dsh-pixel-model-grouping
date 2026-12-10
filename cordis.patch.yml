@@ -1,0 +1,5 @@
+- id: ui-model-selection
+  disabled: true
+- insert:
+    - id: pixel-grouped-model-selection
+      name: ./selector/host.js
