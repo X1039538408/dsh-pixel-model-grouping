@@ -1,0 +1,6 @@
+{
+  "name": "dsh-pixel-wallet-badge",
+  "type": "module",
+  "exports": { "./client": "./client.js" },
+  "dsh": { "client": { "platform": "web", "inject": ["@deepseek-ai/dsh-client-connection", "@deepseek-ai/dsh-client-ui-conversation", "@deepseek-ai/dsh-client-ui-model-selection", "@deepseek-ai/dsh-api-remotes"] } }
+}
