@@ -1,6 +1,6 @@
 {
   "name": "dsh-pixel-model-grouping",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Group Pixel routes in the DSH model menus without changing routing",
   "type": "module",
   "private": true,
@@ -9,6 +9,6 @@
   "engines": { "dsh": "0.2.2-rc.5" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
   "exports": { "./cordis.patch.yml": "./cordis.patch.yml", "./package.json": "./package.json" },
-  "files": ["cordis.patch.yml", "selector", "README.md"],
-  "scripts": { "build": "node scripts/build.mjs", "test": "node --test tests/selector.test.mjs" }
+  "files": ["cordis.patch.yml", "selector", "wallet", "README.md"],
+  "scripts": { "build": "node scripts/build.mjs", "test": "node --test tests/selector.test.mjs tests/wallet.test.mjs" }
 }
