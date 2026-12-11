@@ -25,6 +25,7 @@ jobs:
         run: |
           npm run build
           node --check selector/client.js
+          node --check wallet/client.js
           npm test
       - name: Package and publish
         env:
@@ -41,4 +42,4 @@ jobs:
           npm pack --ignore-scripts --pack-destination dist
           asset="dsh-pixel-model-grouping-$version.tgz"
           (cd dist && sha256sum "$asset" > "$asset.sha256")
-          gh release create "$tag" "dist/$asset" "dist/$asset.sha256" --target "$GITHUB_SHA" --title "$tag" --notes 'Display-only Pixel grouping for DeepSeek Harness. See the README for installation and compatibility.'
+          gh release create "$tag" "dist/$asset" "dist/$asset.sha256" --target "$GITHUB_SHA" --title "$tag" --notes 'Pixel model grouping and wallet balance beside the model switcher. The wallet badge reuses the Pixel adapter’s owner-only status and balance queries.'
