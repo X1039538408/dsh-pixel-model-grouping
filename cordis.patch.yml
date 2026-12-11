@@ -3,3 +3,5 @@
 - insert:
     - id: pixel-grouped-model-selection
       name: ./selector/host.js
+    - id: pixel-wallet-badge
+      name: ./wallet/host.js
