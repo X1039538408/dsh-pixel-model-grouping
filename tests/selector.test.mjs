@@ -4,14 +4,20 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { groupChoices } from '../scripts/group-choices.mjs';
 
-const source = readFileSync(process.env.PIXEL_SELECTOR_BASELINE || new URL('../selector/client.js', import.meta.url), 'utf8');
+const baseline = process.env.PIXEL_SELECTOR_BASELINE;
+const source = readFileSync(baseline || new URL('../selector/client.js', import.meta.url), 'utf8');
 const extract = (start, end) => {
   const i = source.indexOf(start);
   const j = source.indexOf(end, i + start.length);
   assert.ok(i >= 0 && j > i, `missing ${start}`);
   return source.slice(i, j);
 };
-const t = key => ({ 'provider.account': 'DeepSeek account', 'pixel.source.native': 'Native', 'pixel.source.subscription': 'Subscription', 'pixel.source.api': 'API' })[key] ?? key;
+const t = key => ({
+  'provider.account': 'DeepSeek account',
+  'pixel.source.native': 'Native',
+  'pixel.source.subscription': 'Subscription',
+  'pixel.source.api': 'API',
+})[key] ?? key;
 const dataset = () => {
   const sol = { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', reasoning: { defaultEffort: 'low' } };
   return {
@@ -37,32 +43,41 @@ const plain = v => JSON.parse(JSON.stringify(v));
 test('both model pickers project one Pixel heading with all models intact', () => {
   const directory = dataset();
   const rows = plain(popup.optionsOf(directory, t));
-  assert.deepEqual([...new Set(rows.filter(row => row.group).map(row => row.group.label))], ['DeepSeek account', 'Other', 'Pixel', 'Another Pixel']);
+  assert.deepEqual([...new Set(rows.filter(row => row.group).map(row => row.group.label))], [
+    'DeepSeek account', 'Other', 'Pixel', 'Another Pixel',
+  ]);
   const pixel = rows.filter(row => row.group?.label === 'Pixel');
   assert.deepEqual(pixel.map(row => row.label), ['Native: GPT-6.2 Sol', 'Subscription: GPT-6.2 Sol', 'Kimi', 'DeepSeek V4']);
   const display = groupChoices(directory.groups, group => group.name, source => t(`pixel.source.${source}`));
-  assert.deepEqual(display.find(group => group.label === 'Pixel').rows.map(row => row.name), pixel.map(row => row.label));
+  const composerRows = display.find(group => group.label === 'Pixel').rows;
+  assert.deepEqual(composerRows.map(row => row.name), pixel.map(row => row.label));
   assert.equal(rows.at(-1).id, 'failure/broken');
 });
 
-test('original route identity, current effort and model default survive selection', () => {
+test('original provider/model identity, current effort and model default survive selection', () => {
   const directory = dataset();
   const rows = plain(popup.optionsOf(directory, t));
   assert.equal(rows.filter(row => row.active).length, 1);
   assert.equal(rows.find(row => row.active).id, 'pixel-codex/gpt-6.2-sol');
-  assert.deepEqual(plain(popup.selectionOf(directory, 'pixel-codex/gpt-6.2-sol')), { provider: 'pixel-codex', model: 'gpt-6.2-sol', reasoningEffort: 'high' });
-  assert.deepEqual(plain(popup.selectionOf(directory, 'pixel-codex-subscription/gpt-6.2-sol')), { provider: 'pixel-codex-subscription', model: 'gpt-6.2-sol', reasoningEffort: 'medium' });
+  assert.deepEqual(plain(popup.selectionOf(directory, 'pixel-codex/gpt-6.2-sol')), {
+    provider: 'pixel-codex', model: 'gpt-6.2-sol', reasoningEffort: 'high',
+  });
+  assert.deepEqual(plain(popup.selectionOf(directory, 'pixel-codex-subscription/gpt-6.2-sol')), {
+    provider: 'pixel-codex-subscription', model: 'gpt-6.2-sol', reasoningEffort: 'medium',
+  });
   assert.deepEqual(plain(popup.selectionOf(directory, 'pixel-api/kimi')), { provider: 'pixel-api', model: 'kimi' });
   assert.equal(popup.selectionOf(directory, 'family/pixel/gpt-6.2-sol'), undefined);
   assert.equal(popup.selectionOf(directory, 'failure/broken'), undefined);
 });
 
-test('empty routes do not create empty headings or phantom duplicates', () => {
+test('empty or unavailable routes do not create empty headings or phantom duplicates', () => {
   const [native, addon] = dataset().groups.filter(group => group.id.startsWith('pixel-codex'));
-  const empty = { ...addon, models: [] };
-  const before = { ...dataset(), groups: [empty, native] };
-  assert.deepEqual(plain(popup.optionsOf(before, t))[0], { id: 'pixel-codex/gpt-6.2-sol', label: 'GPT-6.2 Sol', group: { name: 'family/pixel', label: 'Pixel' }, active: true });
-  assert.equal(popup.optionsOf({ ...before, groups: [empty] }, t).length, 1);
+  const onlyNative = { ...addon, models: [] };
+  const before = { ...dataset(), groups: [onlyNative, native] };
+  assert.deepEqual(plain(popup.optionsOf(before, t))[0], {
+    id: 'pixel-codex/gpt-6.2-sol', label: 'GPT-6.2 Sol', group: { name: 'family/pixel', label: 'Pixel' }, active: true,
+  });
+  assert.equal(popup.optionsOf({ ...before, groups: [onlyNative] }, t).length, 1);
 });
 
 test('composer keyboard, click, check and extension labels use the original route', () => {
